@@ -1,0 +1,39 @@
+// 1) Enqueue frontend JS
+add_action('wp_enqueue_scripts', 'am_enqueue_price_weight_js');
+function am_enqueue_price_weight_js(){
+    if( is_product() ){
+        wp_enqueue_script('am-price-weight', get_stylesheet_directory_uri() . '/js/am-price-weight.js', array('jquery'), '1.0', true);
+        wp_localize_script('am-price-weight', 'am_pw_vars', array(
+            'ajax_url' => admin_url('admin-ajax.php'),
+            'min_price' => 5,            // site-wide minimum rupee order - change if needed
+            'min_weight' => 0.1          // site-wide minimum kg - change if needed
+        ));
+    }
+}
+
+// 2) Output price/weight input on single product page
+add_action('woocommerce_before_add_to_cart_button', 'am_show_price_weight_inputs', 20);
+function am_show_price_weight_inputs(){
+    global $product;
+    // Get price per kg from product price (assumes price is set as ₹ per kg)
+    $unit_price = floatval( $product->get_price() ); // ₹ per kg
+    ?>
+    <div class="am-price-weight-box">
+      <label>Enter weight (kg):</label>
+      <input type="number" id="am_weight_input" step="0.001" min="0" placeholder="e.g. 0.125" />
+
+      <label>Or enter amount (₹):</label>
+      <input type="number" id="am_price_input" step="0.01" min="0" placeholder="e.g. 5.00" />
+
+      <p id="am_calc_info">Price per kg: ₹<?php echo esc_html(number_format($unit_price,2)); ?> / kg</p>
+      <input type="hidden" id="am_unit_price" value="<?php echo esc_attr($unit_price); ?>" />
+    </div>
+    <style>
+      .am-price-weight-box{ margin:12px 0; }
+      .am-price-weight-box input{ width:200px; padding:6px; margin:6px 0 10px 0; }
+      .am-price-weight-box label{ display:block; font-weight:600; }
+      /* Add green & yellow accents */
+      .am-price-weight-box #am_calc_info{ background:#f9fbe7; border-left:4px solid #8bc34a; padding:8px; border-radius:4px; }
+    </style>
+    <?php
+}
